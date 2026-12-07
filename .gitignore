@@ -17,6 +17,7 @@ logs/
 .server.out.log
 .server.err.log
 *.log
+scripts/.local/
 
 # Local editor and operating-system files
 .vscode/

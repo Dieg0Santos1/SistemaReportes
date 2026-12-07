@@ -7,6 +7,7 @@ import { errorHandler } from './middleware/errorHandler.js';
 import { frontendAssets } from './middleware/frontendAssets.js';
 import { letraRoutes } from './routes/letraRoutes.js';
 import { ordenCompraRoutes } from './routes/ordenCompraRoutes.js';
+import { ordenVentaRoutes } from './routes/ordenVentaRoutes.js';
 
 export function createApp(options?: {
   config?: AppConfig;
@@ -33,6 +34,7 @@ export function createApp(options?: {
 
   app.use(letraRoutes(config));
   app.use(ordenCompraRoutes(config));
+  app.use(ordenVentaRoutes(config));
 
   if (config.serveFrontend) {
     app.use(frontendAssets(config));
