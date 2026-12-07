@@ -869,8 +869,8 @@ pre {
 .ov-results tr { cursor: pointer; }
 .ov-results tbody tr:hover, .ov-results tr.selected { background: #dbeafe; }
 .ov-preview-scroll { overflow: auto; padding: 10px; background: #d3d6db; }
-.ov-paper { position: relative; background: white; box-shadow: 0 2px 12px #0003; overflow: hidden; font-family: "Courier New", "Lucida Console", monospace; }
-.ov-field { position: absolute; white-space: pre-wrap; overflow: hidden; line-height: 1.1; color: #000; font-synthesis: none; text-rendering: optimizeSpeed; -webkit-font-smoothing: none; }
+.ov-paper { position: relative; background: white; box-shadow: 0 2px 12px #0003; overflow: hidden; font-family: Arial, Helvetica, sans-serif; }
+.ov-field { position: absolute; white-space: pre-wrap; overflow: hidden; line-height: 1.08; color: #000; }
 .ov-print-only { display: none; }
 .ov-preview-toggle { position: fixed; right: 18px; top: 45%; z-index: 30; padding: 13px 16px; border: 0; border-radius: 8px 0 0 8px; background: #123b6d; color: white; cursor: pointer; box-shadow: 0 3px 10px #0003; }
 .ov-preview-backdrop { position: fixed; inset: 0; z-index: 100; display: flex; justify-content: flex-end; background: #0008; }
