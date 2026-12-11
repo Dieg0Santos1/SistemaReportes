@@ -228,10 +228,9 @@ export function OrdenVentaPage() {
         if (!rect) return;
         event.preventDefault();
         setSelectedField(key);
-        setShowSettings(true);
         setDrag({ key, startX: event.clientX, startY: event.clientY, fieldX: position.x, fieldY: position.y, fieldWidth: position.width,
           mmPerPixelX: settings.width / rect.width, mmPerPixelY: settings.height / rect.height });
-      }} style={{ left: `${position.x + settings.offsetX}mm`, top: `${position.y + settings.offsetY}mm`, width: `${position.width}mm`, fontFamily: 'Arial', fontSize: `${typography.fontSize ?? settings.fontSize}px`, fontWeight: typography.bold ? 'bold' : 'normal' }}>{value}</span>;
+      }} style={{ left: `${position.x + settings.offsetX}mm`, top: `${position.y + settings.offsetY}mm`, width: `${position.width}mm`, fontFamily: 'Arial', fontSize: `${typography.fontSize ?? settings.fontSize}px`, fontWeight: typography.bold === false ? 'normal' : 'bold' }}>{value}</span>;
     })}
   </div>;
 
@@ -250,14 +249,37 @@ export function OrdenVentaPage() {
     {selected?.datosPendientes && <p role="alert" className="ov-error no-print">Faltan datos de copias, papel y color por permisos de lectura. La impresión está bloqueada hasta completar la OV.</p>}
     {showSettings && <div className="ov-settings no-print">
       {([['width','Ancho (mm)'],['height','Alto (mm)'],['offsetX','Desplazamiento X (mm)'],['offsetY','Desplazamiento Y (mm)'],['fontSize','Fuente (px)']] as Array<[keyof Settings,string]>).map(([key,label]) => <label key={key}>{label}<input type="number" step="0.1" value={settings[key]} onChange={e => changeSetting(key, Number(e.target.value))} /></label>)}
-      {selectedField && (() => { const field = fields.find(([key]) => key === selectedField); if (!field) return null; const position = fieldPositions[selectedField] || { x: field[2], y: field[3], width: field[4] }; const typography = fieldTypography[selectedField] || {}; return <div className="ov-field-controls"><strong>Campo: {selectedField}</strong>{([['x','X (mm)'],['y','Y (mm)'],['width','Ancho (mm)']] as Array<[keyof FieldPosition,string]>).map(([axis,label]) => <label key={axis}>{label}<input type="number" step="0.1" value={position[axis]} onChange={e => changeFieldPosition(selectedField, axis, Number(e.target.value))} /></label>)}<label>Texto (px)<input type="number" min="6" max="72" value={typography.fontSize ?? settings.fontSize} onChange={e => changeFieldTypography(selectedField, { fontSize: Number(e.target.value) })} /></label><label className="ov-bold-label"><input type="checkbox" checked={typography.bold ?? false} onChange={e => changeFieldTypography(selectedField, { bold: e.target.checked })} />Negrita</label><button onClick={() => { const updated = { ...fieldPositions }; delete updated[selectedField]; setFieldPositions(updated); const fonts = { ...fieldTypography }; delete fonts[selectedField]; setFieldTypography(fonts); }}>Restaurar campo</button></div>; })()}
       <p>Estos valores se guardan en este navegador. Confirma el tamaño del papel en el controlador de la FX-890 antes de imprimir.</p>
     </div>}
     <div className="ov-results no-print"><table><thead><tr><th>N.º OV</th><th>Fecha</th><th>Cliente</th><th>Formato</th><th>Medida</th><th>Empresa</th></tr></thead><tbody>
       {results.map(row => <tr key={row.id} onClick={() => void select(row.id)} className={selected?.id === row.id ? 'selected' : ''}><td>{row.numero}</td><td>{formatDate(row.fecha)}</td><td>{row.cliente}</td><td>{row.formato}</td><td>{row.medida}</td><td>{row.empresa}</td></tr>)}
     </tbody></table></div>
     <button className="ov-preview-toggle no-print" onClick={() => setShowPreview(true)}>Vista previa OV</button>
-    {showPreview && <div className="ov-preview-backdrop no-print" onMouseDown={() => setShowPreview(false)}><div className="ov-preview-drawer" onMouseDown={e => e.stopPropagation()}><div className="ov-preview-header"><strong>Vista previa OV {selected?.numero || ''}</strong><button onClick={() => setShowPreview(false)}>Cerrar</button></div><div className="ov-preview-calibration">{selectedField ? (() => { const field = fields.find(([key]) => key === selectedField); if (!field) return null; const position = fieldPositions[selectedField] || { x: field[2], y: field[3], width: field[4] }; const typography = fieldTypography[selectedField] || {}; return <><strong>{selectedField}</strong>{([['x','X mm'],['y','Y mm'],['width','Ancho mm']] as Array<[keyof FieldPosition,string]>).map(([axis,label]) => <label key={axis}>{label}<input type="number" step="0.1" value={position[axis]} onChange={e => changeFieldPosition(selectedField, axis, Number(e.target.value))} /></label>)}<label>Tamaño px<input type="number" min="6" max="72" value={typography.fontSize ?? settings.fontSize} onChange={e => changeFieldTypography(selectedField, { fontSize: Number(e.target.value) })} /></label><label className="ov-bold-label"><input type="checkbox" checked={typography.bold ?? false} onChange={e => changeFieldTypography(selectedField, { bold: e.target.checked })} />Negrita</label><span>Flechas: 0,5 mm · Alt: 0,1 mm · Shift: 1 mm</span></>; })() : <span>Haz clic en un dato para moverlo con el mouse o las flechas.</span>}</div><div className="ov-preview-scroll">{selected ? paper : <p>Selecciona una OV para previsualizarla.</p>}</div></div></div>}
+    {showPreview && <div className="ov-preview-backdrop no-print" onMouseDown={() => setShowPreview(false)}>
+      <div className="ov-preview-drawer" onMouseDown={e => e.stopPropagation()}>
+        <div className="ov-preview-header"><strong>Vista previa OV {selected?.numero || ''}</strong><button onClick={() => setShowPreview(false)}>Cerrar</button></div>
+        <div className="ov-preview-body">
+          <div className="ov-preview-scroll">{selected ? paper : <p>Selecciona una OV para previsualizarla.</p>}</div>
+          <aside className="ov-preview-sidebar">
+            {selectedField ? (() => {
+              const field = fields.find(([key]) => key === selectedField);
+              if (!field) return null;
+              const position = fieldPositions[selectedField] || { x: field[2], y: field[3], width: field[4] };
+              const typography = fieldTypography[selectedField] || {};
+              return <>
+                <strong>{selectedField}</strong>
+                {([['x', 'X (mm)'], ['y', 'Y (mm)'], ['width', 'Ancho (mm)']] as Array<[keyof FieldPosition, string]>).map(([axis, label]) =>
+                  <label key={axis}>{label}<input type="number" step="0.1" min={axis === 'width' ? 1 : undefined} value={position[axis]} onChange={e => changeFieldPosition(selectedField, axis, Number(e.target.value))} /></label>
+                )}
+                <label>Tamaño (px)<input type="number" min="6" max="72" value={typography.fontSize ?? settings.fontSize} onChange={e => changeFieldTypography(selectedField, { fontSize: Number(e.target.value) })} /></label>
+                <label className="ov-bold-label"><input type="checkbox" checked={typography.bold !== false} onChange={e => changeFieldTypography(selectedField, { bold: e.target.checked })} />Negrita</label>
+                <button onClick={() => { const updated = { ...fieldPositions }; delete updated[selectedField]; setFieldPositions(updated); const fonts = { ...fieldTypography }; delete fonts[selectedField]; setFieldTypography(fonts); }}>Restaurar dato</button>
+              </>;
+            })() : <span>Selecciona un dato en la hoja.</span>}
+          </aside>
+        </div>
+      </div>
+    </div>}
     <div className="ov-print-only">{selected && paper}</div>
     <style>{`@media print { @page { size: ${OV_WIDTH_MM}mm ${OV_PRINT_PAGE_HEIGHT_MM}mm; margin: 0; } .topbar, .ov-page .no-print, .ov-page h1, .ov-page h2 { display: none !important; } body, html, .app-shell, main, .page, .screen-panel, .ov-page { background: #fff !important; border: none !important; display: block !important; height: auto !important; margin: 0 !important; min-height: 0 !important; overflow: visible !important; padding: 0 !important; position: static !important; } .ov-print-only { display: block !important; position: relative !important; width: ${OV_WIDTH_MM}mm !important; height: ${OV_PRINT_PAGE_HEIGHT_MM}mm !important; overflow: hidden !important; break-inside: avoid; page-break-inside: avoid; } .ov-print-only .ov-paper { box-shadow: none !important; border: none !important; width: ${OV_WIDTH_MM}mm !important; height: ${OV_HEIGHT_MM}mm !important; transform: none !important; } .ov-paper * { font-synthesis: none; text-rendering: geometricPrecision; -webkit-font-smoothing: antialiased; } }`}</style>
   </section>;

@@ -874,10 +874,16 @@ pre {
 .ov-print-only { display: none; }
 .ov-preview-toggle { position: fixed; right: 18px; top: 45%; z-index: 30; padding: 13px 16px; border: 0; border-radius: 8px 0 0 8px; background: #123b6d; color: white; cursor: pointer; box-shadow: 0 3px 10px #0003; }
 .ov-preview-backdrop { position: fixed; inset: 0; z-index: 100; display: flex; justify-content: flex-end; background: #0008; }
-.ov-preview-drawer { width: min(96vw, 1150px); height: 100vh; background: #f8fafc; display: flex; flex-direction: column; }
+.ov-preview-drawer { width: 100vw; height: 100vh; background: #f8fafc; display: flex; flex-direction: column; }
 .ov-preview-header { display: flex; align-items: center; justify-content: space-between; padding: 12px 18px; }
 .ov-preview-header button { padding: 6px 12px; cursor: pointer; }
-.ov-preview-drawer .ov-preview-scroll { flex: 1; overflow: auto; }
+.ov-preview-body { display: grid; grid-template-columns: minmax(0, 1fr) 260px; min-height: 0; flex: 1; }
+.ov-preview-drawer .ov-preview-scroll { overflow: auto; }
+.ov-preview-sidebar { display: flex; flex-direction: column; gap: 12px; padding: 16px; overflow-y: auto; border-left: 1px solid #cbd5e1; background: #f8fafc; }
+.ov-preview-sidebar label { display: grid; gap: 5px; font-size: 13px; }
+.ov-preview-sidebar input[type="number"] { width: 100%; min-height: 34px; padding: 5px 8px; border: 1px solid #aeb9c9; border-radius: 4px; }
+.ov-preview-sidebar .ov-bold-label { display: flex; align-items: center; gap: 8px; }
+.ov-preview-sidebar button { min-height: 34px; cursor: pointer; }
 .ov-preview-drawer .ov-field { cursor: pointer; }
 .ov-preview-drawer .ov-field-selected { outline: 1px dashed #2563eb; }
 .ov-field-controls { display: flex; align-items: end; gap: 10px; width: 100%; border-top: 1px solid #cbd5e1; padding-top: 8px; }
@@ -885,3 +891,4 @@ pre {
 .ov-preview-calibration label { display: flex; align-items: center; gap: 4px; }
 .ov-preview-calibration input[type="number"] { width: 70px; padding: 3px; }
 .ov-preview-calibration input[type="checkbox"], .ov-bold-label input { width: auto; min-height: auto; }
+@media (max-width: 720px) { .ov-preview-body { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; } .ov-preview-sidebar { max-height: 35vh; border-left: 0; border-top: 1px solid #cbd5e1; } }
