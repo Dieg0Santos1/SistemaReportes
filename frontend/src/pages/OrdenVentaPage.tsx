@@ -14,6 +14,7 @@ const OLD_WIDTH_MM = 279.4;
 const OLD_HEIGHT_MM = 250.8;
 const SIZE_MIGRATION_KEY = 'ov-paper-size-9_5x6-v1';
 const TYPOGRAPHY_MIGRATION_KEY = 'ov-print-typography-v2';
+const LETTER_TYPOGRAPHY_MIGRATION_KEY = 'ov-letter-typography-v1';
 const defaultSettings: Settings = { width: OV_WIDTH_MM, height: OV_HEIGHT_MM, offsetX: 0, offsetY: 0, fontSize: 13 };
 const formatDate = (value?: string) => {
   const match = value?.match(/^(\d{4})-(\d{2})-(\d{2})/);
@@ -70,6 +71,12 @@ export function OrdenVentaPage() {
     if (localStorage.getItem(TYPOGRAPHY_MIGRATION_KEY)) return;
     setSettings(previous => ({ ...previous, fontSize: defaultSettings.fontSize }));
     localStorage.setItem(TYPOGRAPHY_MIGRATION_KEY, '1');
+  }, []);
+  useEffect(() => {
+    if (localStorage.getItem(LETTER_TYPOGRAPHY_MIGRATION_KEY)) return;
+    setSettings(previous => ({ ...previous, fontSize: 13 }));
+    setFieldTypography({});
+    localStorage.setItem(LETTER_TYPOGRAPHY_MIGRATION_KEY, '1');
   }, []);
   useEffect(() => { localStorage.setItem('ov-print-settings', JSON.stringify(settings)); }, [settings]);
   useEffect(() => { localStorage.setItem('ov-field-positions', JSON.stringify(fieldPositions)); }, [fieldPositions]);
@@ -224,7 +231,7 @@ export function OrdenVentaPage() {
         setShowSettings(true);
         setDrag({ key, startX: event.clientX, startY: event.clientY, fieldX: position.x, fieldY: position.y, fieldWidth: position.width,
           mmPerPixelX: settings.width / rect.width, mmPerPixelY: settings.height / rect.height });
-      }} style={{ left: `${position.x + settings.offsetX}mm`, top: `${position.y + settings.offsetY}mm`, width: `${position.width}mm`, fontSize: `${typography.fontSize ?? settings.fontSize}px`, fontWeight: typography.bold ? 700 : 400 }}>{value}</span>;
+      }} style={{ left: `${position.x + settings.offsetX}mm`, top: `${position.y + settings.offsetY}mm`, width: `${position.width}mm`, fontFamily: 'Arial', fontSize: `${typography.fontSize ?? settings.fontSize}px`, fontWeight: typography.bold ? 'bold' : 'normal' }}>{value}</span>;
     })}
   </div>;
 
