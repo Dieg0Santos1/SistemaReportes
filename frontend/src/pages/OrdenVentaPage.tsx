@@ -3,8 +3,7 @@ import { apiGet } from '../services/ApiClient';
 
 type Summary = { id: number; numero: string; cliente: string; formato: string; medida: string; serie: string; fecha: string; empresa: string };
 type Detail = Summary & { codigoCliente: string; contacto: string; direccionCliente: string; copias: number; copiasOV: number; planchuela: string; coloresTira: string; coloresRetira: string; cortesH: number; cortesV: number; papelBond: string; desglose: string; tipoDesglose: string; ordenTrabajo: string; numeroDel: string; numeroAl: string; cantidad: number; fechaImpresion: string; fechaReposicion: string; fechaEntrega: string; direccionEntrega: string; observacionesDetalle: string; observaciones: string; observacion8: string; pieImprenta: string; pieImprentaSiNo: string; tipoCopias: string; servicio: string; embalaje: string; valorUnitario: number; total: number; cotizacion: string; formaPago: string; tipoFormato: string; tipoNumeracion: string; estiloNumeracion: string; autocopiativo: string; observacionGeneral: string; otrosColores: string; numeracionSiNo: string; colorNumeracion?: string; datosPendientes: boolean; copiasDetalle?: Array<{ destino: string; ley: string; papel: string; tira: number; retira: number }> };
-type PrintRotation = 0 | 90 | 180 | 270;
-type Settings = { width: number; height: number; offsetX: number; offsetY: number; fontSize: number; printRotation: PrintRotation };
+type Settings = { width: number; height: number; offsetX: number; offsetY: number; fontSize: number };
 type FieldPosition = { x: number; y: number; width: number };
 type FieldTypography = { fontSize?: number; bold?: boolean };
 type DragState = { key: string; startX: number; startY: number; fieldX: number; fieldY: number; fieldWidth: number; mmPerPixelX: number; mmPerPixelY: number };
@@ -14,20 +13,7 @@ const OLD_WIDTH_MM = 279.4;
 const OLD_HEIGHT_MM = 250.8;
 const SIZE_MIGRATION_KEY = 'ov-paper-size-9_5x6-v1';
 const TYPOGRAPHY_MIGRATION_KEY = 'ov-print-typography-v2';
-const defaultSettings: Settings = { width: OV_WIDTH_MM, height: OV_HEIGHT_MM, offsetX: 0, offsetY: 0, fontSize: 13, printRotation: 90 };
-
-function getPrintLayout(rotation: PrintRotation) {
-  switch (rotation) {
-    case 90:
-      return { pageWidth: OV_HEIGHT_MM, pageHeight: OV_WIDTH_MM, transform: 'rotate(90deg) translateY(-100%)' };
-    case 180:
-      return { pageWidth: OV_WIDTH_MM, pageHeight: OV_HEIGHT_MM, transform: 'rotate(180deg) translate(-100%, -100%)' };
-    case 270:
-      return { pageWidth: OV_HEIGHT_MM, pageHeight: OV_WIDTH_MM, transform: 'rotate(-90deg) translateX(-100%)' };
-    default:
-      return { pageWidth: OV_WIDTH_MM, pageHeight: OV_HEIGHT_MM, transform: 'none' };
-  }
-}
+const defaultSettings: Settings = { width: OV_WIDTH_MM, height: OV_HEIGHT_MM, offsetX: 0, offsetY: 0, fontSize: 13 };
 const formatDate = (value?: string) => {
   const match = value?.match(/^(\d{4})-(\d{2})-(\d{2})/);
   return match ? `${Number(match[3])}/${Number(match[2])}/${match[1]}` : '';
@@ -47,7 +33,11 @@ export function OrdenVentaPage() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [settings, setSettings] = useState<Settings>(() => {
-    try { return { ...defaultSettings, ...JSON.parse(localStorage.getItem('ov-print-settings') || '{}') }; }
+    try {
+      const saved = JSON.parse(localStorage.getItem('ov-print-settings') || '{}');
+      return { ...defaultSettings, width: saved.width ?? OV_WIDTH_MM, height: saved.height ?? OV_HEIGHT_MM,
+        offsetX: saved.offsetX ?? 0, offsetY: saved.offsetY ?? 0, fontSize: saved.fontSize ?? 13 };
+    }
     catch { return defaultSettings; }
   });
   const [showSettings, setShowSettings] = useState(false);
@@ -143,7 +133,7 @@ export function OrdenVentaPage() {
   }
   function changeSetting(key: keyof Settings, value: number) {
     if (!Number.isFinite(value)) return;
-    setSettings({ ...settings, [key]: key === 'printRotation' ? value as PrintRotation : value } as Settings);
+    setSettings({ ...settings, [key]: value });
   }
   function changeFieldPosition(key: string, axis: keyof FieldPosition, value: number) {
     if (!Number.isFinite(value)) return;
@@ -220,7 +210,6 @@ export function OrdenVentaPage() {
     Math.round(y * OV_HEIGHT_MM / OLD_HEIGHT_MM * 10) / 10,
     Math.round(width * OV_WIDTH_MM / OLD_WIDTH_MM * 10) / 10
   ]);
-  const printLayout = getPrintLayout(settings.printRotation);
   const paper = <div className="ov-paper" style={{ width: `${settings.width}mm`, height: `${settings.height}mm` }}>
     {fields.map(([key,value,x,y,width]) => {
       const position = fieldPositions[key] || { x, y, width };
@@ -252,8 +241,7 @@ export function OrdenVentaPage() {
     {error && <p role="alert" className="ov-error">{error}</p>}
     {selected?.datosPendientes && <p role="alert" className="ov-error no-print">Faltan datos de copias, papel y color por permisos de lectura. La impresión está bloqueada hasta completar la OV.</p>}
     {showSettings && <div className="ov-settings no-print">
-      {([['width','Ancho (mm)'],['height','Alto (mm)'],['offsetX','Desplazamiento X (mm)'],['offsetY','Desplazamiento Y (mm)'],['fontSize','Fuente (px)']] as Array<[Exclude<keyof Settings, 'printRotation'>,string]>).map(([key,label]) => <label key={key}>{label}<input type="number" step="0.1" value={settings[key]} onChange={e => changeSetting(key, Number(e.target.value))} /></label>)}
-      <label>Giro de impresión<select value={settings.printRotation} onChange={e => changeSetting('printRotation', Number(e.target.value))}><option value={0}>0° sin compensación</option><option value={90}>90° para Epson FX-890</option><option value={180}>180°</option><option value={270}>270°</option></select></label>
+      {([['width','Ancho (mm)'],['height','Alto (mm)'],['offsetX','Desplazamiento X (mm)'],['offsetY','Desplazamiento Y (mm)'],['fontSize','Fuente (px)']] as Array<[keyof Settings,string]>).map(([key,label]) => <label key={key}>{label}<input type="number" step="0.1" value={settings[key]} onChange={e => changeSetting(key, Number(e.target.value))} /></label>)}
       {selectedField && (() => { const field = fields.find(([key]) => key === selectedField); if (!field) return null; const position = fieldPositions[selectedField] || { x: field[2], y: field[3], width: field[4] }; const typography = fieldTypography[selectedField] || {}; return <div className="ov-field-controls"><strong>Campo: {selectedField}</strong>{([['x','X (mm)'],['y','Y (mm)'],['width','Ancho (mm)']] as Array<[keyof FieldPosition,string]>).map(([axis,label]) => <label key={axis}>{label}<input type="number" step="0.1" value={position[axis]} onChange={e => changeFieldPosition(selectedField, axis, Number(e.target.value))} /></label>)}<label>Texto (px)<input type="number" min="6" max="72" value={typography.fontSize ?? settings.fontSize} onChange={e => changeFieldTypography(selectedField, { fontSize: Number(e.target.value) })} /></label><label className="ov-bold-label"><input type="checkbox" checked={typography.bold ?? false} onChange={e => changeFieldTypography(selectedField, { bold: e.target.checked })} />Negrita</label><button onClick={() => { const updated = { ...fieldPositions }; delete updated[selectedField]; setFieldPositions(updated); const fonts = { ...fieldTypography }; delete fonts[selectedField]; setFieldTypography(fonts); }}>Restaurar campo</button></div>; })()}
       <p>Estos valores se guardan en este navegador. Confirma el tamaño del papel en el controlador de la FX-890 antes de imprimir.</p>
     </div>}
@@ -263,6 +251,6 @@ export function OrdenVentaPage() {
     <button className="ov-preview-toggle no-print" onClick={() => setShowPreview(true)}>Vista previa OV</button>
     {showPreview && <div className="ov-preview-backdrop no-print" onMouseDown={() => setShowPreview(false)}><div className="ov-preview-drawer" onMouseDown={e => e.stopPropagation()}><div className="ov-preview-header"><strong>Vista previa OV {selected?.numero || ''}</strong><button onClick={() => setShowPreview(false)}>Cerrar</button></div><div className="ov-preview-calibration">{selectedField ? (() => { const field = fields.find(([key]) => key === selectedField); if (!field) return null; const position = fieldPositions[selectedField] || { x: field[2], y: field[3], width: field[4] }; const typography = fieldTypography[selectedField] || {}; return <><strong>{selectedField}</strong>{([['x','X mm'],['y','Y mm'],['width','Ancho mm']] as Array<[keyof FieldPosition,string]>).map(([axis,label]) => <label key={axis}>{label}<input type="number" step="0.1" value={position[axis]} onChange={e => changeFieldPosition(selectedField, axis, Number(e.target.value))} /></label>)}<label>Tamaño px<input type="number" min="6" max="72" value={typography.fontSize ?? settings.fontSize} onChange={e => changeFieldTypography(selectedField, { fontSize: Number(e.target.value) })} /></label><label className="ov-bold-label"><input type="checkbox" checked={typography.bold ?? false} onChange={e => changeFieldTypography(selectedField, { bold: e.target.checked })} />Negrita</label><span>Flechas: 0,5 mm · Alt: 0,1 mm · Shift: 1 mm</span></>; })() : <span>Haz clic en un dato para moverlo con el mouse o las flechas.</span>}</div><div className="ov-preview-scroll">{selected ? paper : <p>Selecciona una OV para previsualizarla.</p>}</div></div></div>}
     <div className="ov-print-only">{selected && paper}</div>
-    <style>{`@media print { @page { size: ${printLayout.pageWidth}mm ${printLayout.pageHeight}mm; margin: 0; } .topbar, .ov-page .no-print, .ov-page h1, .ov-page h2 { display: none !important; } body, html, .app-shell, main, .page, .screen-panel, .ov-page { background: #fff !important; border: none !important; display: block !important; height: auto !important; margin: 0 !important; min-height: 0 !important; overflow: visible !important; padding: 0 !important; position: static !important; } .ov-print-only { display: block !important; position: relative !important; width: ${printLayout.pageWidth}mm !important; height: ${printLayout.pageHeight}mm !important; overflow: hidden !important; } .ov-print-only .ov-paper { box-shadow: none !important; border: none !important; width: ${OV_WIDTH_MM}mm !important; height: ${OV_HEIGHT_MM}mm !important; transform: ${printLayout.transform} !important; transform-origin: top left !important; } .ov-paper * { font-synthesis: none; text-rendering: geometricPrecision; -webkit-font-smoothing: antialiased; } }`}</style>
+    <style>{`@media print { @page { size: letter landscape; margin: 0; } .topbar, .ov-page .no-print, .ov-page h1, .ov-page h2 { display: none !important; } body, html, .app-shell, main, .page, .screen-panel, .ov-page { background: #fff !important; border: none !important; display: block !important; height: auto !important; margin: 0 !important; min-height: 0 !important; overflow: visible !important; padding: 0 !important; position: static !important; } .ov-print-only { display: block !important; position: relative !important; width: 279.4mm !important; height: 215.9mm !important; overflow: hidden !important; break-inside: avoid; page-break-inside: avoid; } .ov-print-only .ov-paper { box-shadow: none !important; border: none !important; width: ${OV_WIDTH_MM}mm !important; height: ${OV_HEIGHT_MM}mm !important; transform: none !important; } .ov-paper * { font-synthesis: none; text-rendering: geometricPrecision; -webkit-font-smoothing: antialiased; } }`}</style>
   </section>;
 }
